@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class TicketSnapshotTest {
 
     @Test
-    void createsOpenUnassignedVersionOne() {
+    void createsOpenUnassignedTicket() {
         Instant before = Instant.now();
         TicketSnapshot created = TicketSnapshot.create("user-001", "Subject", "Description");
         Instant after = Instant.now();
@@ -20,39 +20,36 @@ class TicketSnapshotTest {
         assertThat(created.status()).isEqualTo(TicketStatus.OPEN);
         assertThat(created.userId()).isEqualTo("user-001");
         assertThat(created.assigneeId()).isNull();
-        assertThat(created.version()).isEqualTo(1);
         assertThat(created.createdAt()).isEqualTo(created.updatedAt());
         assertThat(created.createdAt()).isBetween(before, after);
     }
 
     @Test
-    void statusUpdatePreservesOtherFieldsAndIncrementsVersion() {
+    void statusUpdatePreservesOtherFields() {
         TicketSnapshot initial = TicketSnapshot.create("user-001", "Subject", "Description")
                 .withAssignee("agent-123");
 
         TicketSnapshot updated = initial.withStatus(TicketStatus.RESOLVED);
 
         assertThat(updated.status()).isEqualTo(TicketStatus.RESOLVED);
-        assertThat(updated.version()).isEqualTo(initial.version() + 1);
         assertThat(updated.updatedAt()).isAfterOrEqualTo(initial.updatedAt());
         assertThat(updated).usingRecursiveComparison()
-                .ignoringFields("status", "updatedAt", "version")
+                .ignoringFields("status", "updatedAt")
                 .isEqualTo(initial);
         assertThat(initial.status()).isEqualTo(TicketStatus.OPEN);
     }
 
     @Test
-    void assignmentPreservesOtherFieldsAndIncrementsVersion() {
+    void assignmentPreservesOtherFields() {
         TicketSnapshot initial = TicketSnapshot.create("user-001", "Subject", "Description")
                 .withStatus(TicketStatus.IN_PROGRESS);
 
         TicketSnapshot updated = initial.withAssignee("agent-123");
 
         assertThat(updated.assigneeId()).isEqualTo("agent-123");
-        assertThat(updated.version()).isEqualTo(initial.version() + 1);
         assertThat(updated.updatedAt()).isAfterOrEqualTo(initial.updatedAt());
         assertThat(updated).usingRecursiveComparison()
-                .ignoringFields("assigneeId", "updatedAt", "version")
+                .ignoringFields("assigneeId", "updatedAt")
                 .isEqualTo(initial);
         assertThat(initial.assigneeId()).isNull();
     }

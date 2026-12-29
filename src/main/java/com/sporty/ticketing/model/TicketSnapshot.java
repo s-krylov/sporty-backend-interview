@@ -11,8 +11,7 @@ public record TicketSnapshot(
         String userId,
         String assigneeId,
         Instant createdAt,
-        Instant updatedAt,
-        long version
+        Instant updatedAt
 ) {
     public static TicketSnapshot create(String userId, String subject, String description) {
         Instant now = Instant.now();
@@ -24,20 +23,19 @@ public record TicketSnapshot(
             userId,
             null,
             now,
-            now,
-            1
+            now
         );
     }
 
     public TicketSnapshot withStatus(TicketStatus newStatus) {
         return new TicketSnapshot(
-            ticketId, subject, description, newStatus, userId, assigneeId, createdAt, Instant.now(), version + 1
+            ticketId, subject, description, newStatus, userId, assigneeId, createdAt, Instant.now()
         );
     }
 
     public TicketSnapshot withAssignee(String newAssigneeId) {
         return new TicketSnapshot(
-            ticketId, subject, description, status, userId, newAssigneeId, createdAt, Instant.now(), version + 1
+            ticketId, subject, description, status, userId, newAssigneeId, createdAt, Instant.now()
         );
     }
 }

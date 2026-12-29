@@ -14,17 +14,25 @@ import org.redisson.api.RedissonClient;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import com.sporty.ticketing.TicketingApplication;
 import com.sporty.ticketing.api.response.TicketResponse;
 import com.sporty.ticketing.exception.TicketAlreadyAssignedException;
 import com.sporty.ticketing.model.TicketStatus;
 
+@Testcontainers
 class TicketConcurrencyIT {
 
     private static final int CONTENDERS = 8;
-    private static final String REDIS_HOST = System.getProperty("it.redis.host", "localhost");
-    private static final String REDIS_PORT = System.getProperty("it.redis.port", "6379");
+
+    @Container
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(
+            DockerImageName.parse("redis:7.4-alpine"))
+            .withExposedPorts(6379);
 
     private final List<UUID> createdTicketIds = new ArrayList<>();
 
@@ -99,8 +107,6 @@ class TicketConcurrencyIT {
             TicketResponse secondView = secondInstance.get(ticketId);
             assertThat(firstView.assigneeId()).isEqualTo(winningAgent);
             assertThat(secondView.assigneeId()).isEqualTo(winningAgent);
-            assertThat(firstView.version()).isEqualTo(2);
-            assertThat(secondView.version()).isEqualTo(2);
         } finally {
             executor.shutdownNow();
         }
@@ -136,8 +142,6 @@ class TicketConcurrencyIT {
             assertThat(secondView.status()).isEqualTo(TicketStatus.RESOLVED);
             assertThat(firstView.assigneeId()).isEqualTo("agent-123");
             assertThat(secondView.assigneeId()).isEqualTo("agent-123");
-            assertThat(firstView.version()).isEqualTo(3);
-            assertThat(secondView.version()).isEqualTo(3);
         } finally {
             executor.shutdownNow();
         }
@@ -154,8 +158,8 @@ class TicketConcurrencyIT {
                 .web(WebApplicationType.NONE)
                 .run(
                         "--spring.application.name=ticketing-" + name,
-                        "--spring.data.redis.host=" + REDIS_HOST,
-                        "--spring.data.redis.port=" + REDIS_PORT,
+                        "--spring.data.redis.host=" + REDIS.getHost(),
+                        "--spring.data.redis.port=" + REDIS.getFirstMappedPort(),
                         "--app.lock.wait-time=5s"
                 );
     }

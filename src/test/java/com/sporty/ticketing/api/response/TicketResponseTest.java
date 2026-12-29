@@ -25,6 +25,5 @@ class TicketResponseTest {
         assertThat(response.assigneeId()).isEqualTo(snapshot.assigneeId());
         assertThat(response.createdAt()).isEqualTo(snapshot.createdAt());
         assertThat(response.updatedAt()).isEqualTo(snapshot.updatedAt());
-        assertThat(response.version()).isEqualTo(snapshot.version());
     }
 }

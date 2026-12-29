@@ -46,7 +46,6 @@ class TicketServiceImplTest {
         assertThat(response.ticketId()).isNotNull();
         assertThat(response.status()).isEqualTo(TicketStatus.OPEN);
         assertThat(response.assigneeId()).isNull();
-        assertThat(response.version()).isEqualTo(1);
 
         ArgumentCaptor<TicketSnapshot> snapshot = ArgumentCaptor.forClass(TicketSnapshot.class);
         verify(coordinationStore).save(snapshot.capture());
@@ -62,13 +61,12 @@ class TicketServiceImplTest {
         TicketResponse response = ticketService.updateStatus(current.ticketId(), TicketStatus.RESOLVED);
 
         assertThat(response.status()).isEqualTo(TicketStatus.RESOLVED);
-        assertThat(response.version()).isEqualTo(2);
         verify(lockManager).executeWithLock(eq(current.ticketId().toString()), any());
         verify(coordinationStore).save(responseSnapshot(response));
     }
 
     @Test
-    void assignsUnassignedTicketAndIncrementsVersion() {
+    void assignsUnassignedTicket() {
         executeLockDirectly();
         TicketSnapshot current = snapshot();
         when(coordinationStore.find(current.ticketId())).thenReturn(Optional.of(current));
@@ -76,7 +74,6 @@ class TicketServiceImplTest {
         TicketResponse response = ticketService.assign(current.ticketId(), "agent-123");
 
         assertThat(response.assigneeId()).isEqualTo("agent-123");
-        assertThat(response.version()).isEqualTo(2);
         verify(coordinationStore).save(responseSnapshot(response));
     }
 
@@ -133,7 +130,7 @@ class TicketServiceImplTest {
 
     private TicketSnapshot responseSnapshot(TicketResponse response) {
         return new TicketSnapshot(response.ticketId(), response.subject(), response.description(), response.status(),
-                response.userId(), response.assigneeId(), response.createdAt(), response.updatedAt(), response.version());
+                response.userId(), response.assigneeId(), response.createdAt(), response.updatedAt());
     }
 
     private void executeLockDirectly() {

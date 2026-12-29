@@ -14,8 +14,7 @@ public record TicketResponse(
         String userId,
         String assigneeId,
         Instant createdAt,
-        Instant updatedAt,
-        long version
+        Instant updatedAt
 ) {
     public static TicketResponse from(TicketSnapshot ticket) {
         return new TicketResponse(
@@ -26,8 +25,7 @@ public record TicketResponse(
                 ticket.userId(),
                 ticket.assigneeId(),
                 ticket.createdAt(),
-                ticket.updatedAt(),
-                ticket.version()
+                ticket.updatedAt()
         );
     }
 }

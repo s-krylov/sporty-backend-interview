@@ -16,6 +16,12 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import com.sporty.ticketing.api.request.AssignTicketRequest;
 import com.sporty.ticketing.api.request.CreateTicketRequest;
@@ -24,12 +30,20 @@ import com.sporty.ticketing.api.response.TicketResponse;
 import com.sporty.ticketing.model.TicketStatus;
 import com.sporty.ticketing.service.TicketCoordinationStore;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.data.redis.host=${it.redis.host:localhost}",
-        "spring.data.redis.port=${it.redis.port:6379}",
-        "app.lock.wait-time=1s"
-})
+@Testcontainers
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "app.lock.wait-time=1s")
 class TicketRestApiE2EIT {
+
+    @Container
+    private static final GenericContainer<?> REDIS = new GenericContainer<>(
+            DockerImageName.parse("redis:7.4-alpine"))
+            .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void redisProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.data.redis.host", REDIS::getHost);
+        registry.add("spring.data.redis.port", REDIS::getFirstMappedPort);
+    }
 
     @LocalServerPort
     private int port;
@@ -64,7 +78,6 @@ class TicketRestApiE2EIT {
                 .isEqualTo(URI.create("/tickets/" + ticketId));
         assertThat(created.status()).isEqualTo(TicketStatus.OPEN);
         assertThat(created.assigneeId()).isNull();
-        assertThat(created.version()).isEqualTo(1);
 
         ResponseEntity<TicketResponse> assignResponse = restTemplate.exchange(
                 url("/tickets/" + ticketId + "/assign"),
@@ -76,7 +89,6 @@ class TicketRestApiE2EIT {
         assertThat(assigned).isNotNull();
         assertThat(assigned.status()).isEqualTo(TicketStatus.OPEN);
         assertThat(assigned.assigneeId()).isEqualTo("agent-123");
-        assertThat(assigned.version()).isEqualTo(2);
 
         ResponseEntity<TicketResponse> statusResponse = restTemplate.exchange(
                 url("/tickets/" + ticketId + "/status"),
@@ -88,7 +100,6 @@ class TicketRestApiE2EIT {
         assertThat(updated).isNotNull();
         assertThat(updated.status()).isEqualTo(TicketStatus.RESOLVED);
         assertThat(updated.assigneeId()).isEqualTo("agent-123");
-        assertThat(updated.version()).isEqualTo(3);
 
         ResponseEntity<TicketResponse> getResponse = restTemplate.getForEntity(
                 url("/tickets/" + ticketId),

@@ -7,7 +7,7 @@ Spring Boot backend for creating support tickets, changing their status, and ass
 - Java 21+, Spring Boot 3.5
 - Spring Web and Validation
 - Redis + Redisson `RLock` and `RBucket`
-- JUnit 5, Mockito, MockMvc
+- JUnit 5, Mockito, MockMvc, Testcontainers
 - Docker Compose
 
 ## Run with Docker Compose
@@ -67,7 +67,7 @@ curl -i -X POST http://localhost:8080/tickets \
   }'
 ```
 
-Returns `201 Created`. A new ticket has status `open`, no assignee, and version `1`. Creation uses a new UUID, so there are no pre-existing concurrent writers and no update lock is needed.
+Returns `201 Created`. A new ticket has status `open` and no assignee. Creation uses a new UUID, so there are no pre-existing concurrent writers and no update lock is needed.
 
 ### Get a ticket
 
@@ -105,15 +105,15 @@ Redis contains two logical records per ticket:
 
 ```text
 ticket:lock:{ticketId}   Redisson RLock
-ticket:state:{ticketId}  Authoritative JSON TicketSnapshot, including version
+ticket:state:{ticketId}  Authoritative JSON TicketSnapshot
 ```
 
 Every status update or assignment executes in this order:
 
 1. Acquire `ticket:lock:{ticketId}` with `tryLock`, waiting up to `LOCK_WAIT_TIME`.
-2. Read the latest snapshot and version from `ticket:state:{ticketId}` **after acquiring the lock**.
+2. Read the latest snapshot from `ticket:state:{ticketId}` **after acquiring the lock**.
 3. Check business rules against that snapshot. Assignment is rejected if `assigneeId` is already present.
-4. Create a new immutable snapshot with `version + 1` and a new `updatedAt`.
+4. Create a new immutable snapshot with a new `updatedAt`.
 5. Save the new snapshot to Redis.
 6. Release the lock in `finally`, only if it is still owned by the current thread.
 
@@ -131,13 +131,22 @@ Updates call `tryLock(waitTime, unit)` without an explicit lease time. Redisson'
 
 If the current thread no longer owns an acquired lock during cleanup, the manager skips `unlock()` and logs a warning. Ownership can disappear after a watchdog renewal failure and lease expiry, an explicit release, or loss of the Redis key. Calling `unlock()` in that state would fail and could mask the action's original result. Another process may already have acquired the lock, so this situation also means mutual exclusion is no longer guaranteed.
 
-## Design notes for follow-up discussion
+## Concurrent update test case
 
-- **Redis lock vs. row lock:** a database row lock is transaction-scoped and naturally tied to shared data. Redis coordinates application instances without a relational database but introduces lease, availability, and network-partition concerns.
-- **Watchdog vs. fixed TTL:** a watchdog avoids expiring a lock during a healthy long operation. A fixed TTL is simpler but must exceed the critical section. Ownership must be checked before unlock.
-- **At scale:** keep critical sections short, monitor lock wait/hold time and acquisition failures, and use per-ticket keys to avoid one global lock. Redis high availability and failover semantics must be designed explicitly.
-- **Transactions:** a ticket update now has one authoritative store, so there is no Redis/H2 distributed transaction. Distributed transactions across ticket and user updates would require a separate design.
+`TicketConcurrencyIT` runs eight concurrent assignments through two Spring contexts sharing Redis: exactly one succeeds and seven return `409 Conflict`. It also verifies that a concurrent status update and assignment are both preserved. Integration tests use Testcontainers to start disposable Redis instances automatically; only Docker is required.
 
-## AI usage
+Run only the concurrency scenarios:
 
-Kimi K3.1 was used to generate production code and tests.
+```bash
+./mvnw clean verify -Pintegration -Dit.test=TicketConcurrencyIT
+```
+
+Run the complete integration suite, including `TicketRestApiE2EIT`:
+
+```bash
+./mvnw clean verify -Pintegration
+```
+
+## AI usage and validation
+
+Kimi K3.1 was used to generate production code and tests. Validation on Java 21: 39 unit/API tests and 3 integration/E2E tests passed using the command above. A manual Docker Compose test with two application instances also produced one successful assignment and seven conflicts.

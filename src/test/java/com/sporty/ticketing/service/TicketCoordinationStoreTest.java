@@ -96,6 +96,6 @@ class TicketCoordinationStoreTest {
     private TicketSnapshot snapshot() {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         return new TicketSnapshot(TICKET_ID, "Subject", "Description", TicketStatus.OPEN,
-                "user-001", null, now, now, 1);
+                "user-001", null, now, now);
     }
 }

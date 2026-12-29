@@ -73,7 +73,7 @@ class TicketRestControllerTest {
     @Test
     void updatesTicketStatus() throws Exception {
         UUID ticketId = UUID.randomUUID();
-        TicketResponse response = response(ticketId, TicketStatus.RESOLVED, null, 2);
+        TicketResponse response = response(ticketId, TicketStatus.RESOLVED, null);
         when(ticketService.updateStatus(ticketId, TicketStatus.RESOLVED)).thenReturn(response);
 
         mockMvc.perform(patch("/tickets/{ticketId}/status", ticketId)
@@ -81,13 +81,13 @@ class TicketRestControllerTest {
                 .content("{\"status\":\"resolved\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("resolved"))
-                .andExpect(jsonPath("$.version").value(2));
+                .andExpect(jsonPath("$.version").doesNotExist());
     }
 
     @Test
     void assignsTicket() throws Exception {
         UUID ticketId = UUID.randomUUID();
-        TicketResponse response = response(ticketId, TicketStatus.OPEN, "agent-123", 2);
+        TicketResponse response = response(ticketId, TicketStatus.OPEN, "agent-123");
         when(ticketService.assign(ticketId, "agent-123")).thenReturn(response);
 
         mockMvc.perform(patch("/tickets/{ticketId}/assign", ticketId)
@@ -95,7 +95,7 @@ class TicketRestControllerTest {
                 .content("{\"assigneeId\":\"agent-123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").value("agent-123"))
-                .andExpect(jsonPath("$.version").value(2));
+                .andExpect(jsonPath("$.version").doesNotExist());
     }
 
     @Test
@@ -183,12 +183,12 @@ class TicketRestControllerTest {
     }
 
     private TicketResponse response(UUID ticketId) {
-        return response(ticketId, TicketStatus.OPEN, null, 1);
+        return response(ticketId, TicketStatus.OPEN, null);
     }
 
-    private TicketResponse response(UUID ticketId, TicketStatus status, String assigneeId, long version) {
+    private TicketResponse response(UUID ticketId, TicketStatus status, String assigneeId) {
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         return new TicketResponse(ticketId, "Login not working", "Cannot sign in", status,
-                "user-001", assigneeId, now, now, version);
+                "user-001", assigneeId, now, now);
     }
 }
