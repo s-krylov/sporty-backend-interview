@@ -44,14 +44,14 @@ class TicketRestControllerTest {
         when(ticketService.create("user-001", "Login not working", "Cannot sign in")).thenReturn(response);
 
         mockMvc.perform(post("/tickets")
-                        .contentType("application/json")
-                        .content("""
-                                {
-                                  "userId": "user-001",
-                                  "subject": "Login not working",
-                                  "description": "Cannot sign in"
-                                }
-                                """))
+                .contentType("application/json")
+                .content("""
+                        {
+                          "userId": "user-001",
+                          "subject": "Login not working",
+                          "description": "Cannot sign in"
+                        }
+                        """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/tickets/" + ticketId))
                 .andExpect(jsonPath("$.ticketId").value(ticketId.toString()))
@@ -77,8 +77,8 @@ class TicketRestControllerTest {
         when(ticketService.updateStatus(ticketId, TicketStatus.RESOLVED)).thenReturn(response);
 
         mockMvc.perform(patch("/tickets/{ticketId}/status", ticketId)
-                        .contentType("application/json")
-                        .content("{\"status\":\"resolved\"}"))
+                .contentType("application/json")
+                .content("{\"status\":\"resolved\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("resolved"))
                 .andExpect(jsonPath("$.version").value(2));
@@ -91,8 +91,8 @@ class TicketRestControllerTest {
         when(ticketService.assign(ticketId, "agent-123")).thenReturn(response);
 
         mockMvc.perform(patch("/tickets/{ticketId}/assign", ticketId)
-                        .contentType("application/json")
-                        .content("{\"assigneeId\":\"agent-123\"}"))
+                .contentType("application/json")
+                .content("{\"assigneeId\":\"agent-123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assigneeId").value("agent-123"))
                 .andExpect(jsonPath("$.version").value(2));
@@ -105,8 +105,8 @@ class TicketRestControllerTest {
                 .thenThrow(new TicketAlreadyAssignedException(ticketId));
 
         mockMvc.perform(patch("/tickets/{ticketId}/assign", ticketId)
-                        .contentType("application/json")
-                        .content("{\"assigneeId\":\"agent-456\"}"))
+                .contentType("application/json")
+                .content("{\"assigneeId\":\"agent-456\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Ticket is already assigned: " + ticketId));
     }
@@ -124,8 +124,8 @@ class TicketRestControllerTest {
     @Test
     void rejectsInvalidRequest() throws Exception {
         mockMvc.perform(post("/tickets")
-                        .contentType("application/json")
-                        .content("{\"userId\":\"\",\"subject\":\"\",\"description\":\"\"}"))
+                .contentType("application/json")
+                .content("{\"userId\":\"\",\"subject\":\"\",\"description\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("userId")))
@@ -142,8 +142,8 @@ class TicketRestControllerTest {
     })
     void rejectsInvalidStatus(String content) throws Exception {
         mockMvc.perform(patch("/tickets/{ticketId}/status", UUID.randomUUID())
-                        .contentType("application/json")
-                        .content(content))
+                .contentType("application/json")
+                .content(content))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
 
@@ -153,8 +153,8 @@ class TicketRestControllerTest {
     @Test
     void rejectsMalformedTicketId() throws Exception {
         mockMvc.perform(patch("/tickets/not-a-uuid/status")
-                        .contentType("application/json")
-                        .content("{\"status\":\"resolved\"}"))
+                .contentType("application/json")
+                .content("{\"status\":\"resolved\"}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(ticketService);
@@ -175,14 +175,11 @@ class TicketRestControllerTest {
                 Arguments.of(
                         post("/tickets").content("{\"userId\":\"" + "u".repeat(256)
                                 + "\",\"subject\":\"Subject\",\"description\":\"Description\"}"),
-                        "userId"
-                ),
+                        "userId"),
                 Arguments.of(
                         patch("/tickets/{ticketId}/assign", UUID.randomUUID())
                                 .content("{\"assigneeId\":\"" + "a".repeat(256) + "\"}"),
-                        "assigneeId"
-                )
-        );
+                        "assigneeId"));
     }
 
     private TicketResponse response(UUID ticketId) {

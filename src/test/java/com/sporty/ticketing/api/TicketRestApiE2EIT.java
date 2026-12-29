@@ -24,14 +24,11 @@ import com.sporty.ticketing.api.response.TicketResponse;
 import com.sporty.ticketing.model.TicketStatus;
 import com.sporty.ticketing.service.TicketCoordinationStore;
 
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-                "spring.data.redis.host=${it.redis.host:localhost}",
-                "spring.data.redis.port=${it.redis.port:6379}",
-                "app.lock.wait-time=1s"
-        }
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.data.redis.host=${it.redis.host:localhost}",
+        "spring.data.redis.port=${it.redis.port:6379}",
+        "app.lock.wait-time=1s"
+})
 class TicketRestApiE2EIT {
 
     @LocalServerPort
@@ -57,8 +54,7 @@ class TicketRestApiE2EIT {
         ResponseEntity<TicketResponse> createResponse = restTemplate.postForEntity(
                 url("/tickets"),
                 new CreateTicketRequest("user-001", "Login not working", "Cannot sign in"),
-                TicketResponse.class
-        );
+                TicketResponse.class);
         TicketResponse created = createResponse.getBody();
         assertThat(created).isNotNull();
         ticketId = created.ticketId();
@@ -74,8 +70,7 @@ class TicketRestApiE2EIT {
                 url("/tickets/" + ticketId + "/assign"),
                 HttpMethod.PATCH,
                 new HttpEntity<>(new AssignTicketRequest("agent-123")),
-                TicketResponse.class
-        );
+                TicketResponse.class);
         assertThat(assignResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         TicketResponse assigned = assignResponse.getBody();
         assertThat(assigned).isNotNull();
@@ -87,8 +82,7 @@ class TicketRestApiE2EIT {
                 url("/tickets/" + ticketId + "/status"),
                 HttpMethod.PATCH,
                 new HttpEntity<>(new UpdateTicketStatusRequest(TicketStatus.RESOLVED)),
-                TicketResponse.class
-        );
+                TicketResponse.class);
         assertThat(statusResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         TicketResponse updated = statusResponse.getBody();
         assertThat(updated).isNotNull();
@@ -98,8 +92,7 @@ class TicketRestApiE2EIT {
 
         ResponseEntity<TicketResponse> getResponse = restTemplate.getForEntity(
                 url("/tickets/" + ticketId),
-                TicketResponse.class
-        );
+                TicketResponse.class);
         assertThat(getResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(getResponse.getBody()).isEqualTo(updated);
     }
